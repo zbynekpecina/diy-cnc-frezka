@@ -11,3 +11,4 @@
 .zsvg:hover .zb{opacity:.5}
 .zsvg .zb:hover{opacity:1}
 .zsvg .zb:hover rect:first-child{stroke:var(--accent);stroke-width:1.5}
+.zcard h4{font-size:13px;font-weight:600;margin:16px 0 6px}

@@ -56,6 +56,7 @@ WIKI = [
         ("README.md", "🏠", "Přehled"),
         ("navrh/nas-navrh.md", "⭐", "Custom1 až Custom4"),
         ("navrh/rozhodnuti.md", "🧭", "Rozhodnutí"),
+        ("navrh/obsluha-displej.md", "🖐️", "Obsluha z displeje"),
         ("navrh/koncept-v2.md", "📐", "Koncept v2"),
         ("navrh/prototyp-v1.md", "🛠️", "Prototyp v1"),
     ]),
@@ -73,6 +74,7 @@ WIKI = [
         ("dily/software/katalog.md", "💻", "Software"),
         ("dily/hotova-reseni/katalog.md", "🧩", "Hotové stroje a osy Z"),
         ("dily/prislusenstvi/nastroje-frezy.md", "🧰", "Nástroje a frézy"),
+        ("dily/prislusenstvi/mereni-a-nulovani.md", "📏", "Měření a nulování"),
     ]),
 ]
 

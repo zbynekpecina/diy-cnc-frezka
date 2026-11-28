@@ -55,7 +55,8 @@ Celá aplikace je **jeden HTML soubor bez frameworku**. Funguje offline, na mobi
 
 ### Elektronika
 - blokové schéma: silová část 230 V, řízení FluidNC, svorky měniče
-- RS485 Modbus mezi displejem ESP32-P4 a měničem EV210
+- displej ESP32-P4 jako ovládací panel, měnič EV210 čte po RS485 (Modbus)
+- oživení vřetena na stole a skript pro čtení měniče (`tools/vfd_read.py`)
 - SVG generované z dat, poznámky k zapojení
 
 </td>
@@ -154,6 +155,7 @@ docs/                 wiki a katalog dílů v Markdownu
 tools/
   build.py            sestaví web/ (vše inline do jednoho HTML)
   server.py           volitelný server: sdílený stav a přihlášení
+  vfd_read.py         čtení měniče EV210 po RS485 (Modbus RTU, jen čtení)
 Dockerfile, docker-compose.yml
 .github/workflows/    sestavení a nasazení na GitHub Pages
 ```
@@ -170,11 +172,12 @@ Dockerfile, docker-compose.yml
 
 | | |
 |---|---|
-| Konstrukce | svařené jekly 25×25 na stávajícím stole |
-| Pracovní plocha | cca 1 550 × 680 mm, zdvih Z 200 mm |
+| Konstrukce | spodek z hliníkových profilů 40×40, portál ze svařených ocelových jeklů |
+| Pracovní plocha | cca 1 550 × 730 mm, zdvih Z 200 mm |
 | Vedení | SBR20 na osách X i Y |
 | Vřeteno | 2,2 kW ER20, 24 000 ot/min, měnič EV210 s RS485 |
-| Řízení | FluidNC (ESP32), NEMA23 + DM556, displej 7" ESP32-P4 |
+| Pohony | NEMA23 2,2 Nm + DM556, řemen HTD 5M 15 mm s ocelovým kordem (osy X, Y), kuličkový šroub (Z) |
+| Řízení | FluidNC na desce 6x CNC Controller, displej 7" ESP32-P4 jako ovládací panel |
 
 Podrobnosti jsou ve [wiki](docs/README.md). Model slouží k plánování. Rozměry před vrtáním a řezáním ověř na skutečném dílu.
 

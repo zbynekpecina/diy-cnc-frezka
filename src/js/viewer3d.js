@@ -1092,21 +1092,50 @@ const V3 = (() => {
     const plexiMat = new THREE.MeshStandardMaterial({color: 0xbfe3ff, roughness: .08, metalness: 0, transparent: true, opacity: .32, depthWrite: false});
     // ===== 1 spodní konstrukce (máme) =====
     const F = part(1);
-    for (const s of [-1, 1]) profile40(p.deckL, s * (p.deckW / 2 + PR / 2), fy, 0, "z", F);     // podélné profily vedle desky
+    if (!p.real) for (const s of [-1, 1]) profile40(p.deckL, s * (p.deckW / 2 + PR / 2), fy, 0, "z", F);     // podélné profily vedle desky
     const rodX = half + PR;                                     // závitová tyč je vně bočního profilu
+    if (p.real) {                                                       // podle stavu stroje: dole 4 příčníky, na nich leží dlouhé profily; deska ze dvou dílů
+      const cy = fy - PR, profL = p.railY - 2 * p.railOver, zE = profL / 2 - 170, crossL = p.crossL;                          // délka příčníku změřená na stroji
+      for (const zz of [-zE, -p.deckL / 6, p.deckL / 6, zE]) {
+        profile40(crossL, 0, cy, zz, "x", F);
+        for (const x of [-half, -345, -115, 115, 345, half]) Cy(6, 4, MAT.steel, x, cy - PR / 2 - 2, zz, "y", F, 6);   // šrouby v křížení
+      }
+      for (const x of [-345, -115, 115, 345]) {                                            // 4 hliníkové jekly 20×40 naležato pod deskou, rozteč 230
+        const jy = cy + PR / 2 + 10;
+        B(40, 20, p.deckL, MAT.alu, x, jy, 0, F);
+        for (const e of [-1, 1]) B(36, 16, 1, MAT.black, x, jy, e * (p.deckL / 2 + .3), F);   // dutá čela
+      }
+      const cv = document.createElement("canvas"); cv.width = 256; cv.height = 1024;           // žlutá vícevrstvá deska s kresbou dřeva
+      const g2 = cv.getContext("2d"); g2.fillStyle = "#e3bd1f"; g2.fillRect(0, 0, 256, 1024);
+      for (let i = 0; i < 150; i++) { const x0 = (i * 97.3) % 256, a = 1 + (i % 5); g2.strokeStyle = i % 3 ? "rgba(150,105,10,.22)" : "rgba(255,232,120,.25)"; g2.lineWidth = .6 + (i % 4) * .5;
+        g2.beginPath(); for (let y = 0; y <= 1024; y += 32) { const x = x0 + a * Math.sin(y / (90 + i % 60) + i); if (y) g2.lineTo(x, y); else g2.moveTo(x, y); } g2.stroke(); }
+      const yTex = new THREE.CanvasTexture(cv), yellow = new THREE.MeshStandardMaterial({map: yTex, roughness: .62, metalness: 0, transparent: true, opacity: .58, depthWrite: false});   // mírně průhledná, ať jsou vidět profily pod ní
+      for (const s of [-1, 1]) B(p.deckW / 2 - 1, deckT, p.deckL, yellow, s * p.deckW / 4, c.deckTop - deckT / 2, 0, F);
+      lab(F, 0, c.deckTop + 10, p.deckL / 2 - 60, "Deck – two boards", `cut to fill ${p.deckW} × ${p.deckL} mm, on 4 flat Al tubes 20×40`, 1);
+      lab(F, -crossL / 2, cy, -zE, "4 cross profiles – bottom layer", `40×40 solar profiles, ${crossL} mm · rail profiles and deck tubes lie on top`, 1);
+    } else {
     for (const zz of [-1, -1 / 3, 1 / 3, 1]) profile40(p.deckW, 0, fy, zz * (p.deckL / 2 - PR / 2), "x", F);   // příčné mezi podélnými, v jedné rovině
-    B(p.deckW, deckT, p.deckL, MAT.mdf, 0, p.frameH + deckT / 2, 0, F);
+    B(p.deckW, deckT, p.deckL, MAT.mdf, 0, c.deckTop - deckT / 2, 0, F);
+    }
     // perforace: díry Ø25, rozteč 100 mm napříč (kratší strana) a 200 mm podél
     const HX = [], HZ = [];
-    for (let x = 50; x <= p.deckW / 2 - 25; x += 100) HX.push(-x, x);                     // ±50, ±150, … (souměrně)
+    if (p.real) for (const x of [60, 180, 280, 384]) HX.push(-x, x);                      // zapuštěné matice mimo podpěrné profily (±115, ±345)
+    else for (let x = 50; x <= p.deckW / 2 - 25; x += 100) HX.push(-x, x);                // ±50, ±150, … (souměrně)
     for (let z = 0; z <= p.deckL / 2 - 50; z += 200) HZ.push(...(z ? [-z, z] : [0]));
     HX.sort((a, b) => a - b); HZ.sort((a, b) => a - b);
-    { const holeM = new THREE.MeshBasicMaterial({color: 0x2a1e14}), im = new THREE.InstancedMesh(new THREE.CircleGeometry(mm(12.5), 20), holeM, HX.length * HZ.length), M4 = new THREE.Matrix4(), rx = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
-      let i = 0; for (const x of HX) for (const z of HZ) { M4.makeTranslation(mm(x), mm(p.frameH + deckT + .3), mm(z)).multiply(rx); im.setMatrixAt(i++, M4); }
+    if (p.real) {                                                                         // zapuštěná matice M8: kovový mezikruh v rovině desky a díra se závitem
+      const n = HX.length * HZ.length, rx = new THREE.Matrix4().makeRotationX(-Math.PI / 2), M4 = new THREE.Matrix4();
+      for (const [geo, mat, dy] of [[new THREE.CircleGeometry(mm(9), 20), new THREE.MeshStandardMaterial({color: 0x9aa0a6, roughness: .4, metalness: .7}), .3], [new THREE.CircleGeometry(mm(4), 16), new THREE.MeshBasicMaterial({color: 0x15120e}), .5]]) {
+        const im = new THREE.InstancedMesh(geo, mat, n); let i = 0;
+        for (const x of HX) for (const z of HZ) { M4.makeTranslation(mm(x), mm(c.deckTop + dy), mm(z)).multiply(rx); im.setMatrixAt(i++, M4); }
+        F.add(im); }
+      lab(F, HX[HX.length - 1], c.deckTop + 12, p.deckL / 2 - 260, "Recessed M8 threaded inserts", `${n} pcs, flush with the deck · workpiece clamping`, 1);
+    } else { const holeM = new THREE.MeshBasicMaterial({color: 0x2a1e14}), im = new THREE.InstancedMesh(new THREE.CircleGeometry(mm(12.5), 20), holeM, HX.length * HZ.length), M4 = new THREE.Matrix4(), rx = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
+      let i = 0; for (const x of HX) for (const z of HZ) { M4.makeTranslation(mm(x), mm(c.deckTop + .3), mm(z)).multiply(rx); im.setMatrixAt(i++, M4); }
       F.add(im); }
     M.holes = {x: HX, z: HZ};
     const sideY = c.sideTop - PR / 2;
-    for (const s of [-1, 1]) profile40(p.deckL, s * (p.flat ? half + PR / 2 : half), sideY, 0, "z", F);   // Custom2: vedle spodního profilu
+    for (const s of [-1, 1]) profile40(p.real ? p.railY - 2 * p.railOver : p.deckL, s * (p.flat && !p.real ? half + PR / 2 : half), sideY, 0, "z", F);   // Custom2: vedle spodního profilu
     // rohy (podle fotky): vedle podélného spodního profilu (z vnější strany, v jeho rovině) je přišroubovaný odřezek jeklu,
     // z něj trčí nahoru závitová tyč Ø25 až do horního jeklu 100 mm na boku bočního profilu (matice nahoře).
     // Mezi spodním a bočním profilem je jen vložená rozpěrka – odřezek Al profilu (výška = rodGap). Tyč je vidět celá.
@@ -1129,14 +1158,14 @@ const V3 = (() => {
       explodable(cg, "roh: závitová tyč, jekly, rozpěrka", [[up, [sx * 70, 90, 0]], [sp, [0, 0, sz * 120]], [rod, [0, 200, 0]], [lo, [sx * 60, 0, 0]]]);
     }
     // obyčejný dřevěný stůl – Al konstrukce s deskou se na něj jen položí
-    const tTop = fy - PR / 2, tT = 30, tL = p.deckL + 260, tW = p.sideSpan + 260, legH = tTop - tT, apron = 90;
+    const tTop = fy - PR / 2 - (p.real ? PR : 0), tT = 30, tL = p.deckL + 260, tW = p.sideSpan + 260, legH = tTop - tT, apron = 90;
     const woodT = new THREE.MeshStandardMaterial({color: 0x8a5a33, roughness: .75}), woodL = new THREE.MeshStandardMaterial({color: 0x7a4e2c, roughness: .8});
     B(tW, tT, tL, woodT, 0, tTop - tT / 2, 0, F);
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) B(70, legH, 70, woodL, sx * (tW / 2 - 60), legH / 2, sz * (tL / 2 - 60), F);
     for (const sx of [-1, 1]) B(25, apron, tL - 120, woodL, sx * (tW / 2 - 60), legH - apron / 2, 0, F);
     for (const sz of [-1, 1]) B(tW - 120, apron, 25, woodL, 0, legH - apron / 2, sz * (tL / 2 - 60), F);
     lab(F, tW / 2, tTop - 60, -tL / 2 + 200, "Wooden table (existing)", "Al structure just rests on it", 1);
-    lab(F, -half, sideY + 30, p.deckL / 2 - 150, "Base frame – existing", "40×40 Al profiles (solar) in one plane · board set inside", 1);
+    lab(F, -half, sideY + 30, p.deckL / 2 - 150, "Base frame – existing", p.real ? "40×40 Al solar profiles in two layers" : "40×40 Al profiles (solar) in one plane · board set inside", 1);
     if (p.flat) lab(F, half + PR / 2, c.sideTop + 45, -p.deckL / 2 + 120, "Side profile beside base profile", "rail support 40 + 40 mm, same plane, no threaded rods", 1);
     else lab(F, rodX, c.sideTop + 45, -p.deckL / 2 + 20, "Threaded rod Ø25 + nuts", `from tube beside base profile to tube on side profile · ${p.rodGap} mm spacer between profiles`, 1);
     // ===== 8 obrobek =====
@@ -1148,8 +1177,14 @@ const V3 = (() => {
     makeChips(T8);
     // upnutí: dřevěné kolíky v dírách desky + klíny zatlučené mezi kolík a obrobek, ze 4 stran; nic není výš než obrobek
     { const H = M.holes, woodK = new THREE.MeshStandardMaterial({color: 0xd2a066, roughness: .65}), woodW = new THREE.MeshStandardMaterial({color: 0x8f7a5c, roughness: .8});   // kolíky buk, klíny šedohnědý dub
-      const kH = Math.max(15, p.workT - 6), y0 = p.frameH + deckT;
+      const kH = Math.max(15, p.workT - 6), y0 = c.deckTop;
       const peg = (x, z, dx, dz, gap) => {                                     // kolík Ø24 + klín ve směru (dx, dz) k obrobku
+        if (p.real) {                                                       // upínací špalík přišroubovaný do zapuštěné matice, nižší než obrobek
+          const h = Math.min(22, kH), reach = gap + R, len = reach + 22, g = grp(T8, x, y0, z); g.rotation.y = Math.atan2(dx, dz);
+          B(36, h, len, woodW, 0, h / 2, (reach - 22) / 2, g);
+          Cy(9, 1.6, MAT.steel, 0, h + .8, 0, "y", g, 18); Cy(6.5, 5, MAT.black, 0, h + 4, 0, "y", g, 6);
+          return;
+        }
         Cy(12, kH + 20, woodK, x, y0 + (kH - 20) / 2, z, "y", T8, 16);         // 20 mm v díře, nahoře kH nad deskou
         if (gap < 4) return;
         // klín leží naplocho na desce a zatlouká se z boku (podél hrany obrobku) mezi kolík a obrobek:
@@ -1162,7 +1197,7 @@ const V3 = (() => {
       };
       // skutečný (nepravidelný) obrys fošny: rawEdges(t) dává levý a pravý okraj, +4 mm zkosení hrany
       const edgeX = (z, s) => { const e = rawEdges(clamp(z / slabL + .5, 0, 1)); return (e[s > 0 ? 1 : 0] - .5) * slabW + s * 4; };
-      const R = 12, gMin = 6, gMax = 60;                                        // kolík Ø24, klín 6–40 mm v místě kolíku
+      const R = 12, gMin = 6, gMax = p.real ? 120 : 60;                                        // kolík Ø24, klín 6–40 mm v místě kolíku
       // pro každou stranu: nejbližší díra za okrajem obrobku, jen kde klín vyjde rozumně; 2 místa co nejdál od sebe
       const pick = cands => { const ok = cands.filter(c => c.gap >= gMin && c.gap <= gMax); return ok.length < 2 ? ok : [ok[0], ok[ok.length - 1]]; };
       let nPeg = 0;
@@ -1176,7 +1211,7 @@ const V3 = (() => {
         const c2 = H.x.filter(x => Math.abs(x) < slabW / 2 - 60).map(x => ({x, gap: Math.abs(hz - e) - R}));
         for (const c of pick(c2)) { peg(c.x, hz, 0, -s, c.gap); nPeg++; }
       }
-      if (nPeg) lab(T8, -(slabW / 2 + 40), y0 + kH + 10, 0, "Wooden pegs + wedges", "pegs in Ø25 holes, wedge driven sideways between peg and workpiece", 8);
+      if (nPeg) lab(T8, -(slabW / 2 + 40), y0 + kH + 10, 0, p.real ? "Side clamp blocks" : "Wooden pegs + wedges", p.real ? "screwed into the recessed inserts, lower than the workpiece" : "pegs in Ø25 holes, wedge driven sideways between peg and workpiece", 8);
     }
     lab(T8, 0, slabTop, slabL / 2 - 160, `Rough slab ${slabL} × ${slabW} mm`, "live edge (bark) · surfacing with Ø39 bit", 8);
     // ===== 2 vedení Y – SBR20 na bočních profilech =====
@@ -1207,10 +1242,18 @@ const V3 = (() => {
       } else {
       B(50, c.barT, bs + 50, MAT.frame, s * half, c.blockTop + c.barT / 2, 0, weld);              // pásovina 50×6 – díry vozíků 35×35 jsou mimo jekl 25
       B(25, 25, bs + 50, MAT.frame, s * half, c.blockTop + c.barT + 12.5, 0, weld);               // spojka vozíků jekl 25×25 přivařená na pásovinu
+      if (p.real) {                                                                                 // boční obdélník: dvě stojky + horní jekl
+        const zf = -bs / 2 - p.frontExt, extL = p.frontExt - 25 + ps / 2;
+        B(25, 25, extL, MAT.frame, s * half, c.blockTop + c.barT + 12.5, -bs / 2 - 25 - extL / 2, weld);   // spodní jekl prodloužený dopředu za přední vozík
+        for (const zz of [zf, postZ]) B(ps, p.topH, ps, MAT.frame, s * half, c.conTop + p.topH / 2, zz, weld);
+        const t0 = zf - ps / 2 - 25, t1 = postZ - ps / 2;                         // boční jekl končí na boku příčného (spoj v jedné rovině)
+        B(ps, ps, t1 - t0, MAT.frame, s * half, c.conTop + p.topH + ps / 2, (t0 + t1) / 2, weld);
+      } else {
       B(ps, p.postH, ps, MAT.frame, s * half, c.conTop + p.postH / 2, postZ, weld);                // svislý jekl
       const braceTop = Math.min(c.conTop + p.postH * .6, c.lowBeamY - p.beamSize / 2 - 15);
       tubeBetween(weld, [s * half, c.conTop - 12.5, -bs / 2], [s * half, braceTop, postZ], 25, MAT.frame);   // vzpěra: osa z osy spojky (přední vozík) do osy svislého jeklu → konce zapuštěné, lícuje
       B(ps + 8, 4, ps + 8, MAT.aluB, s * half, c.conTop + p.postH + 2, postZ, weld);
+      }
       }
       for (const zc of [-bs / 2, bs / 2]) for (const a of [-1, 1]) for (const b of [-1, 1]) Cy(5, 4, MAT.steel, s * half + a * 17.5, alu ? c.conTop + 2 : c.blockTop + c.barT + 2, zc + b * 17.5, "y", bolts, 6);
       ins(blk, 0, 0, -p.railY / 2 - 150); ins(weld, 0, 160, 0, .35); ins(bolts, 0, 90, 0, .7);   // vozíky se nasunou z konce kolejnice
@@ -1218,6 +1261,9 @@ const V3 = (() => {
       if (alu) {
         lab(asm, s * postX, c.conTop + p.postH * .5, postZ - ps, `Upright ${ps}×${ps} Al profile`, `${c.postLen} mm, outer slot of the bridge · rear post behind the bolts, front post between the carriages`, 3);
         lab(asm, s * (half + p.bridgeOff), c.blockTop + 38, c.bridgeZc, "Carriage bridge, Al profile 30×60", `laid flat on SBR20UU carriages, ${Math.round(c.bridgeL)} mm, overhang ${p.bridgeOff + 6} mm outward, ${Math.round(c.bridgeZ1 - bs / 2 - 25)} mm to the rear`, 3);
+      } else if (p.real) {
+      lab(asm, s * half, c.conTop + p.topH * .75, -bs / 2 - p.frontExt - ps, "Side frame, steel tube", "two uprights + top tube · size estimated from photos", 3);
+      lab(asm, s * half, c.blockTop + 30, 0, "Carriage bridge, steel tube", `on flat bar · two SBR20UU carriages, ${bs} mm spacing · extended ${p.frontExt} mm to the front, front upright on its end`, 3);
       } else {
       lab(asm, s * half, c.conTop + p.postH * .5, postZ - ps, `Upright ${ps}×${ps} tube`, `${p.postH} mm, welded to carriage bridge`, 3);
       lab(asm, s * half, c.conTop + 10, -bs / 2 - 40, "Brace, 25×25 tube", "from front carriage", 3);
@@ -1226,7 +1272,16 @@ const V3 = (() => {
     }
     // ===== 4 příčné jekly + vedení X =====
     const P4 = part(4, G), bsz = p.beamSize, beamZ = postZ, frontZ = beamZ - bsz / 2 - c.railBar, inL = c.inL;   // frontZ = čelo pásoviny 50×6 přivařené na jekl   // příčníky jsou mezi stojkami → jeden rám v jedné rovině
-    for (const by of [c.topBeamY, c.lowBeamY]) {
+    if (p.real) {
+      const ty = c.conTop + p.topH + ps / 2;
+      B(p.sideSpan + ps + 60, ps, ps, MAT.frame, 0, ty, beamZ, P4);                                // horní příčný jekl nad zadními stojkami
+      lab(P4, 0, ty + 20, beamZ, "Top cross tube", "welded to the side tubes in the same plane, over the rear uprights", 4);
+      for (const by of [c.topBeamY, c.lowBeamY]) {
+        B(inL, bsz, bsz, MAT.frame, 0, by, frontZ + bsz / 2, P4);                                    // ocelový jekl za kolejnicí, mezi zadními stojkami
+        const rf = railFrame(P4, 0, by, frontZ, "x"); sbrRail(rf, p.railX);
+      }
+      lab(P4, -inL / 4, c.lowBeamY - 30, frontZ + 40, "Steel tube behind each X rail", `welded between the rear uprights · drawn ${bsz}×${bsz}, measure the real section`, 4);
+    } else for (const by of [c.topBeamY, c.lowBeamY]) {
       if (alu) profileT(P4, 0, by + c.beamDY, beamZ, inL, bh, bsz);                                   // příčník 30×30 o 15 mm pod osou kolejnice: řada děr kolejnice leží v jeho drážce
       else {
       B(inL, bsz, bsz, MAT.frame, 0, by, beamZ, P4);
@@ -1251,7 +1306,7 @@ const V3 = (() => {
       lab(P4, postX - 40, c.topBeamY - 40, beamZ + ps / 2 + 6, "Corner plates 4 mm", "Al, 2× M6 per leg, in every U corner", 4);
       lab(P4, postX + ps / 2 + 10, c.conTop + c.postLen + ps + 10, (postZ + c.postZf) / 2, "Side profile 30×30", "closes the side frame: uprights A + B, bridge below", 4);
     }
-    lab(P4, -inL / 2 + 80, c.topBeamY + bsz / 2 + 10, beamZ, alu ? `Cross profiles 30×30 · ${inL} mm` : `Cross tubes ${bsz}×${bsz} · ${inL} mm`, alu ? `bolted between uprights – rear U carries X rails, ${p.beamGap} mm spacing` : `welded between uprights – one frame, ${p.beamGap} mm spacing`, 4);
+    if (!p.real) lab(P4, -inL / 2 + 80, c.topBeamY + bsz / 2 + 10, beamZ, alu ? `Cross profiles 30×30 · ${inL} mm` : `Cross tubes ${bsz}×${bsz} · ${inL} mm`, alu ? `bolted between uprights – rear U carries X rails, ${p.beamGap} mm spacing` : `welded between uprights – one frame, ${p.beamGap} mm spacing`, 4);
     lab(P4, p.railX / 2 - 120, c.lowBeamY - 30, frontZ - 30, `X rail – SBR20 ${p.railX} mm`, "SucceBuy, 2 rails + 4 carriages", 4);
     // vozík X: 4 vozíky SBR20UU + plexisklo + šrouby
     const C = new THREE.Group(); G.add(C); M.car = C;
@@ -1394,13 +1449,14 @@ const V3 = (() => {
     const anchorEl = new THREE.Object3D(); box.add(anchorEl);
     // displej: jekl 25×25 z rohového jeklu motoru Y1 (strana −X, konec −Z) nahoru a pak do strany = obrácené L
     const dBaseY = c.conC + 46, dTop = Math.max(dBaseY + 170, p.frameH + 380);
-    const anchorDisp = makeDisplay(E, [-half, dBaseY, -c.yE], dTop - dBaseY, 200, Math.PI / 2, true);
+    const dPos = p.real ? [-(half + 40), c.sideTop - 2 * PR, -(p.deckL / 2 + 125)] : [-half, dBaseY, -c.yE];   // u stroje stojí displej na stole před koncem pojezdu (bok profilu je volný pro pohon)
+    const anchorDisp = makeDisplay(E, dPos, p.real ? 380 : dTop - dBaseY, 200, Math.PI / 2, true);
     anchorDisp.parent.scale.x = -1;                                   // obrazovka se nezrcadlí (čitelný text)
-    lab(E, -half - 100, dTop + 40, -c.yE, "Display arm", "25×25 tube welded to Y2 motor tube, inverted L", 7);
+    if (!p.real) lab(E, -half - 100, dTop + 40, -c.yE, "Display arm", "25×25 tube welded to Y2 motor tube, inverted L", 7);
     // řetěz Y podél levého bočního profilu, řetěz X na horním příčníku
-    const chX = -(half + 110), chLow = Math.max(sideY - 10, tTop + 18), RY = 55;   // žlab řetězu Y nad deskou stolu (u Custom1 je profil níž)
+    const chX = -(half + (p.real ? 180 : 110)), chLow = Math.max(sideY - 10, tTop + 18), RY = 55;   // žlab řetězu Y nad deskou stolu (u Custom1 je profil níž)
     B(50, 4, p.deckL * .55, MAT.aluD, chX, chLow - 12, -p.deckL * .1, Ey);
-    { const pf = half + (p.flat ? PR : PR / 2), bl = Math.abs(chX) - pf + 25;                   // konzoly žlabu od vnějšího boku profilu
+    { const pf = half + (p.flat && !p.real ? PR : PR / 2), bl = Math.abs(chX) - pf + 25;                   // konzoly žlabu od vnějšího boku profilu
       for (const zz of [-p.deckL * .3, 0, p.deckL * .15]) { B(bl, 4, 25, MAT.aluD, -(pf + bl / 2), chLow - 12, zz, Ey); B(4, chLow - 12 - (sideY - PR / 2) + 2, 25, MAT.aluD, -(pf + 2), (chLow - 12 + sideY - PR / 2) / 2, zz, Ey); } }
     const xLow = c.topBeamY + bh / 2 + 12, RX = 40, xChZ = beamZ + 5;
     const KB = MAT.cabBlack, KO = MAT.cabOrange;
@@ -1441,6 +1497,38 @@ const V3 = (() => {
     //      Motor i kladka jsou na deskách přišroubovaných na rohové jekly, unášeč je přivařený na spojku vozíků. ----
     const yE = c.yE, yC = c.conC, yU = yC + PRr, yL = yC - PRr, upJ = c.sideTop - PR / 2;
     for (const s of [-1, 1]) {
+      if (p.real) {                                                  // omega: motor jede s portálem, na rámu jsou jen dva konce řemene přišroubované z boku do drážky
+        const face = s * (half + PR / 2), bxo = s * (half + 46), plx = s * (half + 66), y0 = c.sideTop - PR / 2, rI = 31, rP = 16, zi = rI + rP;
+        const yI = y0 + rI, yP = yI + 55, zEndA = p.deckL / 2 - 40;
+        const seg = (g, a, b) => { const dz = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dz, dy); const m = B(BW + 5, BT, L + .6, MAT.belt, bxo, (a[1] + b[1]) / 2, (a[0] + b[0]) / 2, g); m.rotation.x = -Math.atan2(dy, dz); };
+        const arc = (g, cz, cy, r, a0, a1) => { let q = null; for (let i = 0; i <= 12; i++) { const a = a0 + (a1 - a0) * i / 12, pt = [cz + r * Math.cos(a), cy + r * Math.sin(a)]; if (q) seg(g, q, pt); q = pt; } };
+        const om = grp(D6g, 0, 0, 0);
+        arc(om, -zi, yI, rI, -Math.PI / 2, 0); seg(om, [-zi + rI, yI], [-rP, yP]);
+        arc(om, 0, yP, rP, Math.PI, 0); seg(om, [rP, yP], [zi - rI, yI]); arc(om, zi, yI, rI, Math.PI, Math.PI * 1.5);
+        B(5, 150, 190, MAT.frame, plx, y0 + 62, 0, om);                                                       // deska motoru 5 mm
+        const brIn = s * (half + 12.5);
+        for (const zz of [-70, 70]) B(Math.abs(plx - brIn) + 5, 8, 30, MAT.frame, (plx + brIn) / 2, y0 + 120, zz, om);   // ramena na spojku vozíků
+        const mt = grp(om, 0, 0, 0); nema23(mt, plx - s * 2.5, yP, 0, s > 0 ? "x-" : "x+"); ins(mt, s * 140, 0, 0, .3);
+        const pu = spinner(om, bxo, yP, 0, "x+"); pulley(pu, rP - 1, BW + 5); pul.push({o: pu, a: "z", k: 1 / rP});
+        for (const zz of [-zi, zi]) { const id = spinner(om, bxo, yI, zz, "x+"); idler(id, rI - 1.5, 17); pul.push({o: id, a: "z", k: 1 / rI}); Cy(4, Math.abs(plx - bxo) + 14, MAT.steel, (plx + bxo) / 2 - s * 6, yI, zz, "x", om, 10); }
+        for (const e of [-1, 1]) {                                                                          // kotva řemene: L z oceli, 2× šroub s T-hlavou z boku do drážky
+          const an = grp(D6r, 0, 0, 0), zEnd = (p.railY - 2 * p.railOver) / 2, z0 = zEnd - 90, z1 = zEndA + 34, zc = e * (z0 + z1) / 2;
+          B(5, 36, z1 - z0, MAT.aluD, face + s * 2.5, y0, zc, an);                                          // pásovina na boku profilu, přesahuje jeho konec
+          for (const zz of [zEnd - 70, zEnd - 25]) Cy(6.5, 6, MAT.steel, face + s * 8, y0, e * zz, "x", an, 6);
+          B(Math.abs(bxo - face) + 8, 6, 24, MAT.aluD, (bxo + face) / 2 + s * 4, y0 - 6, e * (zEndA + 22), an);
+          B(BW + 12, 7, 24, MAT.alu, bxo, y0 + 4, e * (zEndA + 22), an);                                    // svěrka řemene zuby do zubů
+          for (const dz of [-6, 6]) Cy(3.5, 3, MAT.black, bxo, y0 + 9, e * (zEndA + 22) + dz, "y", an, 6);
+          if (s > 0 && e > 0) lab(an, face + s * 30, y0 + 20, zc, "Belt end anchor", "steel bar on the profile side face, 2 T-bolts in the slot, reaches past the end · nothing on the profile end", 6);
+        }
+        const r1b = strip(D6r, "z", BW + 5, BT, [bxo, y0, 0], MAT.belt, 6), r2b = strip(D6r, "z", BW + 5, BT, [bxo, y0, 0], MAT.belt, 6);
+        DYN.push(() => { const gz = G.position.z * 1000; r1b.setSpan(-(zEndA + 22), gz - zi); r2b.setSpan(gz + zi, zEndA + 22); });
+        explodable(om, `pohon omega Y${s < 0 ? 1 : 2}`, [[mt, [s * 110, 0, 0]]]);
+        if (s > 0) {
+          lab(mt, s * (half + 155), yP + 40, 0, "Y2 motor NEMA23", "omega drive on the gantry, travels with the carriages", 6);
+          lab(om, bxo, yI - 10, zi + 40, "Idlers Ø62 on the belt back", "20T pulley · HTD 5M 15 mm", 6);
+        }
+        continue;
+      }
       const bx = s * (half + 42), plX = s * (half + PR / 2 + PR + 3);    // rovina řemene; deska na vnějším boku rohového jeklu
       const mkPlate = (g, zEnd) => {                                 // deska 6 mm: od rohového jeklu přes konec profilu až k řemenici
         const z0 = Math.sign(zEnd) * (p.deckL / 2 - PR / 2 - 50), z1 = zEnd + Math.sign(zEnd) * 40;
@@ -1681,8 +1769,8 @@ const V3 = (() => {
     M.sensors.push({name: "Z", led: sZ.led, active: () => Z.position.y * 1000 > -15});
     // ===== kóty =====
     const W = 1;
-    dim(root, [-p.deckW / 2, p.frameH + deckT, -p.deckL / 2], [-p.deckW / 2, p.frameH + deckT, p.deckL / 2], [-120, 0, 0], `${p.deckL} mm`, {sub: "table top – length", param: "deckL", val: p.deckL, step: 1, major: 1});
-    dim(root, [-p.deckW / 2, p.frameH + deckT, -p.deckL / 2], [p.deckW / 2, p.frameH + deckT, -p.deckL / 2], [0, 0, -260], `${p.deckW} mm`, {sub: "table top – width", param: "deckW", val: p.deckW, step: 1, major: 1});
+    dim(root, [-p.deckW / 2, c.deckTop, -p.deckL / 2], [-p.deckW / 2, c.deckTop, p.deckL / 2], [-120, 0, 0], `${p.deckL} mm`, {sub: "table top – length", param: "deckL", val: p.deckL, step: 1, major: 1});
+    dim(root, [-p.deckW / 2, c.deckTop, -p.deckL / 2], [p.deckW / 2, c.deckTop, -p.deckL / 2], [0, 0, -260], `${p.deckW} mm`, {sub: "table top – width", param: "deckW", val: p.deckW, step: 1, major: 1});
     dim(root, [-half, c.sideTop, p.deckL / 2], [half, c.sideTop, p.deckL / 2], [0, 0, 220], `${p.sideSpan} mm`, {sub: "side profile spacing", param: "sideSpan", val: p.sideSpan, step: 1});
     if (!p.flat) dim(root, [half, p.frameH, -p.deckL / 2 + 20], [half, p.frameH + p.rodGap, -p.deckL / 2 + 20], [140, 0, -60], `${p.rodGap} mm`, {sub: "spacer (0–100)", param: "rodGap", val: p.rodGap, step: 1});
     dim(root, [-half - 260, 0, -p.deckL / 2], [-half - 260, p.frameH, -p.deckL / 2], [0, 0, -40], `${p.frameH} mm`, {sub: "base frame height", param: "frameH", val: p.frameH, step: 1});

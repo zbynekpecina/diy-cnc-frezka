@@ -20,6 +20,7 @@
 |---|---|
 | Komunikace (skupina Pd) | Pd-00 rychlost: **výchozí 6 = 19 200 Bd** (5 = 9 600); Pd-01 formát: **výchozí 1 = 8-E-1** (3 = 8-N-1); Pd-02 adresa **1**; Pd-05 = 1 standardní Modbus RTU; Pd-04 timeout 0 = vypnuto |
 | Přepnutí na řízení po sběrnici | **P0-02 = 2** (příkazy z komunikace), **P0-03 = 9** (frekvence z komunikace) |
+| Ověřeno na kusu EV210-0022G-S2 | čtení funguje na **9 600 Bd, 8-N-1**, adresa 1 (Pd-00 = 5, Pd-01 = 3), na výchozích 19 200 Bd 8-E-1 neodpovídá; zkouška skriptem [`tools/vfd_read.py`](../../../tools/vfd_read.py) (pouze čtení) |
 | 1000H (zápis) | žádaná hodnota v % maximální frekvence: **10000 = 100,00 %** (−10000…10000) |
 | 2000H (zápis) | příkaz: 1 = chod vpřed, 2 = vzad, 5 = volný doběh, **6 = zastavení s rampou**, 7 = reset poruchy |
 | 3000H (čtení) | stav: 1 = vpřed, 2 = vzad, 3 = stojí |

@@ -27,11 +27,11 @@ function nasCalc(p) {
   // Šroub vozíku: osa ±17,5 od středu vozíku, hlava Ø10 → hlava končí 22,5 od středu vozíku; odstup stojky od hlavy 4,5 mm.
   const postZ = p.alu ? bs0 / 2 + 22.5 + p.boltGap + ps0 / 2 : bs0 / 2, postZf = p.alu ? -postZ : 0;
   const bridgeZ0 = p.alu ? -(postZ + ps0 / 2 + p.bridgeRear) : 0, bridgeZ1 = p.alu ? postZ + ps0 / 2 + p.bridgeRear : 0, bridgeL = bridgeZ1 - bridgeZ0, bridgeZc = (bridgeZ0 + bridgeZ1) / 2;   // spojka 30×60: vpředu 5 mm za vozíkem, vzadu 23 mm za stojkou A (úhelník)
-  const postDX = p.alu ? p.bridgeOff + 15 : 0, inL = p.sideSpan + 2 * postDX - p.postSize, postE = p.alu ? p.postE : 0, postLen = p.postH + postE, beamH = p.beamSize, railBar = p.alu ? 0 : 6, beamDY = p.alu ? -15 : 0;   // Al: kolejnice X přímo na profilu 30×30 (bez pásoviny), šroubovaná jednou řadou děr do drážky → profil je o 15 mm pod osou kolejnice   // Al: stojka na vnější drážce spojky; stojky o postE výš: přední příčník musí být nad vřetenem
+  const postDX = p.alu ? p.bridgeOff + 15 : 0, inL = p.sideSpan + 2 * postDX - p.postSize, postE = p.alu ? p.postE : 0, postLen = p.postH + postE, beamH = p.beamSize, railBar = p.alu || p.real ? 0 : 6, beamDY = p.alu ? -15 : 0;   // Al: kolejnice X přímo na profilu 30×30 (bez pásoviny), šroubovaná jednou řadou děr do drážky → profil je o 15 mm pod osou kolejnice   // Al: stojka na vnější drážce spojky; stojky o postE výš: přední příčník musí být nad vřetenem
   const topBeamY = conTop + p.postH - (p.alu ? 15 : p.beamSize / 2), lowBeamY = topBeamY - p.beamGap, plexiCY = (topBeamY + lowBeamY) / 2;
   const zLen = p.zStroke + 80, modCY = plexiCY + (p.zOffset || 0), carTop = modCY + zLen / 2 - 35;   // carTop = střed vozíku v horní poloze (deska 10 + půl vozíku 25)
   const spBot = carTop + 20 - 166, toolLen = 108, tipHigh = spBot - toolLen, tipLow = tipHigh - p.zStroke;
-  const slabTop = p.frameH + deckT + p.workT, deckTop = p.frameH + deckT, reach = tipLow - deckTop;
+  const deckTop = p.frameH + (p.real ? p.deckOff : deckT), slabTop = deckTop + p.workT, reach = tipLow - deckTop;
   const bx = p.plexiW / 2 - 25 - p.plexiEdge;                       // vozík SBR20UU 50 (podél kolejnice) × 48 mm
   const travelY = p.railY - p.blockSpacing - 50, needY = Math.min(p.workL, p.deckL) + 39;
   const yE = p.alu ? Math.max(p.railY / 2 + 50, travelY / 2 + Math.max(bridgeZ1, -bridgeZ0) + 17.5) : p.railY / 2 + 50;   // konce profilů osy Y (motor, kladka) – spojka 30×60 je delší než vozíky
@@ -207,28 +207,80 @@ function alItems(name, items, pack, barPrice, note, img, refUrl, stockTxt, order
 function bomZPlate(p, all) {
   const flag = (l, note) => Object.assign({}, l, {off: 1, note: (l.note ? l.note + " · " : "") + note});
   const out = all.map(l => {
-    if (l.k === "spodni" || l.k === "stul") return flag(l, "máme");
+    if (l.k === "spodni") return flag(Object.assign({}, l, {n: "Spodní konstrukce – Al FVE profily 40×40: 4 příčné a po jednom pod každou kolejnicí Y"}), "hotovo");
+    if (l.k === "stul") return flag(Object.assign({}, l, {n: "Pracovní deska – 2 dřevěné desky na míru mezi podélné profily, délka 1800 mm"}), "máme · nařezat a přišroubovat na příčné profily");
+    if (/^Jekl 25|^Pásovina 50×6|^Šrouby M5\/M6, matice/.test(l.n)) return flag(l, "horní ocelová konstrukce je svařená");
+    if (/^Stíněný kabel vřetena/.test(l.n)) return Object.assign({}, l, {n: "Kabel vřetena Helukabel JZ-HF-CY 4G1,5 – stíněný, do vlečného řetězu", q: 7, u: "m", p: 132, est: 0, ref: "https://www.cncshop.cz/kabely-pro-pripojeni-motoru/pro75.html",
+      note: "trasa podle modelu asi 5,75 m + rezerva · stínění na PE na obou koncích · poloměr ohybu 7,5 × Ø 9,5 mm"});
+    if (/^Kvalitní kleština/.test(l.n)) return Object.assign({}, l, {note: "v sadě s vřetenem nejsou; další velikost podle stopky frézy"});
+    if (/^Klíč ER20A/.test(l.n)) return l;
+    if (/^Kabelový řetěz/.test(l.n)) return Object.assign({}, l, {n: "Kabelový řetěz s poloměrem ohybu R ≥ 75 mm (osy X + Y)", p: 250, est: 1, ref: "", note: "kvůli kabelu vřetena · vnitřní rozměr podle svazku kabelů · cena odhad, délku přeměřit"});
     if (l.bought) return Object.assign({}, l, {note: (l.note ? l.note + " · " : "") + "už koupeno"});
-    if (l.k === "pohony" || /^Příruba NEMA23/.test(l.n)) return flag(Object.assign({}, l, {k: "pohony"}), "motory a upevnění zatím neřešíme");
-    if (l.k === "elektro") return flag(l, "elektroniku zatím neřešíme");
+    if (l.k === "pohony" || l.k === "elektro" || /^Příruba NEMA23/.test(l.n)) return bomDrive(l, flag);
     if (/^Adaptér vřetena/.test(l.n)) return Object.assign({}, l, {n: "Ocelový plech 200×100×5 + 2 bočnice z pásoviny (vřeteno na vozík modulu Z)", p: 250, est: 1, img: pimg("bar"),
       note: "plech na líc vozíku (4× M5 zápustné, rozteč 60×30), bočnice přivařené k plechu a přišroubované do bočních závitů vozíku (M4), na plech vřeteno (rozteč 95×35, M6) · cena odhad"});
-    if (/^Šrouby M5\/M6, matice/.test(l.n)) return Object.assign({}, l, {n: "Matice, podložky, elektrody, barva", note: "šrouby jsou zvlášť níže"});
-    if (/^Stíněný kabel|^Kvalitní kleština|^Klíč ER20A/.test(l.n)) return flag(l, "až při montáži vřetena");
     if (/^Odsávací hubice/.test(l.n)) return flag(l, "máme k vysavači");
     if (/^Hadice k vysavači/.test(l.n)) return flag(l, "u vysavače, délku ověřit");
-    if (/^Kabelový řetěz/.test(l.n)) return flag(l, "zatím neřešíme");
     if (/^Upínky/.test(l.n)) return flag(l, "máme v dílně");
     return l;
   });
-  // šrouby pro vozíky X, Y, Z (nové řádky jen na konec)
+  // šrouby pro vozíky X, Y, Z a pohony (nové řádky jen na konec)
+  const beltM = Math.ceil((2 * (p.railY + 300) + p.railX + 300) / 1000);   // omega: Y dvakrát (kolejnice + upínky + smyčka přes řemenici), X jednou
+  const built = /^Ocelový plech 200|^Šroub M(5×10|5×15|4×10|6×15|6×20) imbus|^Šroub M5×10 zápustný/;   // díly horní části, které jsou na stroji namontované
   return out.concat([
     {k: "osaZ", img: pimg("mix"), n: "Šroub M5×10 zápustný imbus (plech → vozík modulu Z), 10 ks", q: 1, p: 40, est: 1, note: "potřeba 4 ks + rezerva"},
     {k: "osaZ", img: pimg("s912"), n: "Šroub M5×15 imbus (modul Z → plexi), 10 ks", q: 1, p: 40, est: 1, note: "potřeba 6 ks + rezerva"},
     {k: "osaZ", img: pimg("s912"), n: "Šroub M4×10 imbus (bočnice → bok vozíku Z), 10 ks", q: 1, p: 30, est: 1, note: "2 závity M4 na každém boku vozíku"},
     {k: "horni", img: pimg("s912"), n: "Šroub M6×15 imbus (vozíky Y → pásovina na jeklu), 20 ks", q: 1, p: 70, est: 1, note: "4 vozíky × 4 díry = 16 ks + rezerva"},
     {k: "osaZ", img: pimg("s912"), n: "Šroub M6×20 imbus (vozíky X → plexi), 20 ks", q: 1, p: 80, est: 1, note: "4 vozíky × 4 díry = 16 ks + rezerva"},
-  ]);
+    {k: "pohony", n: "Sada 4 os HLTNC: 4× NEMA23 57HS82 2,2 Nm 3 A + 4× driver DM556 + zdroj S-350-36 (36 V 9,7 A) + karta DB25 (5 os, 0–10 V, relé)", q: 1, p: 3876, ref: "https://www.aliexpress.com/item/4000297136529.html",
+      note: "vybrat DM556 a 4 sady s kartou DB25 (LPT), hřídel motorů 8 mm napsat do poznámky k objednávce · karta DB25 je záloha, řízení přes desku 6x · USB karta Mach3 s FluidNC nefunguje · cenu 4 sad ověřit v nabídce"},
+    {k: "pohony", n: "Řemen HTD 5M 15 mm PU s ocelovým kordem, metráž (omega: Y1, Y2, X)", q: beltM, u: "m", p: 300, ref: "https://www.cncshop.cz/ozubeny-remen-htd-5m-15-metraz/pro917.html",
+      note: `2× (kolejnice Y ${p.railY} + 300) + kolejnice X ${p.railX} + 300 mm · u prodejce ověřit ocelový kord`},
+    {k: "pohony", n: "Řemenice HTD 5M 20 zubů pro řemen 15 mm, díra 8 mm, 4 ks", q: 4, p: 82, est: 1, refUrl: "https://www.cncshop.cz/ozubene-remenice-htd-5m-15/pro881.html",
+      note: "aspoň 20 zubů kvůli zpětnému ohybu řemene · na CNCshopu bez díry – vyvrtat 8 mm a stavěcí šroub M5, nebo koupit s dírou 8 mm (AliExpress: HTD5M 20T width 16 bore 8)"},
+    {k: "pohony", n: "Napínací kladky omega: ložisko 6305 2RS (Ø62) 6 ks + pouzdra na šroub M8, podložky", q: 1, p: 600, est: 1, note: "2 kladky na každý motor (Y1, Y2, X), po hladké straně řemene · zpětný ohyb potřebuje průměr aspoň 50 mm (údaj z katalogu řemene HTD 5M PU s ocelovým kordem), malá ložiska nestačí"},
+    {k: "pohony", n: "Držák motoru NEMA23 z ocelového úhelníku / plechu 5 mm, 4 ks + šrouby M5×12", q: 1, p: 250, est: 1, refUrl: "https://www.pololu.com/product/2258",
+      note: "díry motoru na roztečné kružnici Ø66,7 (čtverec 47,14), středová díra Ø38,1; podélné drážky na napnutí řemene · hotový Pololu 2258 má jen 3 mm"},
+    {k: "pohony", n: "Šroub s kladivovou hlavou M8 + matice s přírubou (do drážky solárního profilu 40×40), 10 ks", q: 1, p: 250, est: 1, refUrl: "https://www.aceflex.de/?p=978",
+      note: "před objednáním změřit šířku a hloubku drážky profilu · kotvy řemene Y z boku do drážky (4 kotvy × 2 šrouby + rezerva)"},
+    {k: "pohony", n: "Kotvy konců řemene (ocelový úhelník + pásovina 30×4, šrouby M5), 6 ks", q: 1, p: 150, est: 1, note: "osa Y: pásovina na boční ploše profilu přesahující jeho konec, 2 šrouby s kladivovou hlavou v boční drážce (na čelo profilu se nic nešroubuje) · řemen sevřený zuby proti zubům, napínání posunem jedné kotvy"},
+    {k: "pohony", n: "Stíněný kabel 4×0,75 mm² k motorům", q: 10, u: "m", p: 35, est: 1, note: "vývody motorů mají jen 0,5 m; stínění na GND jen u driveru"},
+    {k: "elektro", n: "Snižovací měnič 36 V → 24 V a 36 V → 5 V (modul XL4015 / LM2596), 2 ks", q: 2, p: 60, est: 1, off: 1, note: "nahrazeno samostatnými zdroji 24 V a 5 V níže (XL4015 má vstup jen do ~36–38 V)"},
+    {k: "elektro", n: "Stíněný kroucený pár PAAR-TRONIC-CY 2×2×0,25 (RS485 k počítači)", q: 2, u: "m", p: 32, refUrl: "https://www.cncshop.cz/ovladaci-kabely-stinene/pro437.html", note: "jeden pár na 485+ / 485−, druhý na GND, stínění na jednom konci · jen pro komunikaci s měničem z počítače"},
+    {k: "vreteno", n: "Sada kleštin ER20 (3,175 / 4 / 6 / 8 mm)", q: 1, p: 600, est: 1, off: 1, note: "volitelné – podle stopek fréz"},
+    {k: "vreteno", n: "Frézy na 3D tvary a nápisy (V-fréza, kulová fréza)", q: 1, p: 600, est: 1, off: 1, note: "volitelné – po zprovoznění"},
+    {k: "prisl", n: "Dotyková destička se svorkou na nástroji", q: 1, p: 250, est: 1, note: "nulování osy Z v průvodci srovnáním desky na displeji (destička na desku, svorka na frézu)"},
+    {k: "prisl", n: "Pevný měřič délky nástroje (NO)", q: 1, p: 400, est: 1, off: 1, note: "volitelné – výměna nástrojů"},
+    {k: "prisl", n: "Křížový laser 5 V", q: 1, p: 200, est: 1, off: 1, note: "volitelné – nulování XY"},
+    {k: "elektro", n: "Řídicí deska 6x CNC Controller for FluidNC (ESP32, 6 os STEP/DIR 5 V, 8 vstupů, E-stop)", q: 1, p: 1300, est: 1, ref: "https://www.elecrow.com/6x-cnc-controller-for-fluidnc.html", note: "49 USD + doprava a DPH (odhad) · napájení 12–30 V · nahrazuje ESP32 DevKit, 74HCT125 a kartu DB25"},
+    {k: "elektro", n: "Moduly k desce: 0–10 V (vřeteno), relé (vysavač), RJ12 pendant (displej)", q: 1, p: 700, est: 1, ref: "https://www.elecrow.com/6x-cnc-controller-for-fluidnc.html", note: "11 + 8 + 8 USD (odhad s dopravou) · objednat spolu s deskou"},
+    {k: "elektro", n: "Zdroj 24 V / 2 A (Mean Well LRS-50-24 nebo podobný)", q: 1, p: 400, est: 1, note: "řídicí deska (12–30 V), čidla, relé"},
+    {k: "elektro", n: "Zdroj 5 V / 3 A s USB-C pro displej", q: 1, p: 250, est: 1, note: "displej odebírá až 2 A, USB z počítače nestačí"},
+    {k: "elektro", n: "Stíněný kabel PAAR-TRONIC-CY 4×2×0,25 – displej ↔ řídicí deska (UART pendant)", q: 3, u: "m", p: 49, refUrl: "https://www.cncshop.cz/ovladaci-kabely-stinene/pro437.html", note: "TX, RX, GND; při delším vedení převodníky RS485 na obou koncích · délku přeměřit"},
+    {k: "pohony", n: "Uzavřená smyčka: motor 57HSE2.2N se snímačem + driver HBS57, 4 sady", q: 4, p: 1150, est: 1, off: 1, refUrl: "https://www.aliexpress.us/item/3256805689056136.html", note: "volitelná náhrada sady HLTNC – driver dorovná ztracené kroky a hlásí alarm · 42–52 USD za sadu"},
+    {k: "prisl", n: "Kamera pro sledování stroje z web app (IP kamera nebo ESP32-S3 s kamerou)", q: 1, p: 600, est: 1, off: 1, note: "volitelné – obraz přes server do web app"},
+    {k: "vreteno", n: "Stíněný kabel YSLCY-JZ 4×1,5 – zkouška na stole a pevné trasy", q: 2, u: "m", p: 54.8, refUrl: "https://www.elektro-trutnov.cz/kabel-yslcy-jz-4x1-5-stineny-ovladaci-pro-pripojeni-stroju-p88086/", note: "levný stíněný kabel; do vlečného řetězu patří JZ-HF-CY výše · cena s DPH z nabídky, jednotku a sklad ověřit"},
+    {k: "elektro", n: "Stíněný signální kabel PAAR-TRONIC-CY 4×2×0,25 (měnič ↔ řídicí elektronika)", q: 2, u: "m", p: 49, refUrl: "https://www.cncshop.cz/ovladaci-kabely-stinene/pro437.html", note: "páry: AI+GND, AO+GND, X1+COM, TA+TC (relé jen malé napětí) · konce do lisovacích dutinek, stínění na jednom konci · délku přeměřit"},
+    {k: "prisl", n: "Zapuštěné závitové matice M8 do pracovní desky + šrouby M8 a podložky na upínání", q: 1, p: 450, est: 1, note: "v modelu 72 matic (8 napříč × 9 podél), mimo podpěrné profily · upínací špalíky z odřezků · cena odhad"},
+    {k: "spodni", n: "Hliníkový jekl 20×40, 1 800 mm, 4 ks (naležato pod pracovní desku)", q: 1, p: 1200, bought: 1, note: "pod pracovní desku, rozteč 230 mm"},
+  ]).map(l => built.test(l.n) ? flag(l, "namontováno na stroji") : l);
+}
+/* Custom4 – pohony a elektronika: co se kupuje teď (sada HLTNC + levné doplňky) a co nahrazují řádky na konci kusovníku */
+function bomDrive(l, flag) {
+  const on = (o, note) => Object.assign({}, l, o, {off: 0, note});
+  if (/^Krokový motor NEMA23/.test(l.n)) return flag(l, "nahrazeno sadou HLTNC níže");
+  if (/^Řemen GT2/.test(l.n)) return flag(l, "nahrazeno řemenem HTD 5M 15 s ocelovým kordem níže – GT2 na dlouhé ose pruží");
+  if (/^Řemenice Ø30/.test(l.n)) return flag(l, "nahrazeno řemenicemi HTD 5M a kladkami níže");
+  if (/^Držáky motorů/.test(l.n)) return flag(l, "rozepsáno níže (držáky, upínky, šrouby do profilu)");
+  if (/^Příruba NEMA23/.test(l.n)) return on({k: "osaZ"}, "motor Z ze sady HLTNC (hřídel 8 mm); spojku vybrat podle konce šroubu modulu – změřit");
+  if (/^ESP32 DevKit/.test(l.n)) return flag(l, "nahrazeno deskou 6x CNC Controller níže (ESP32 i výstupy 5 V na desce)");
+  if (/^Převodník PWM/.test(l.n)) return flag(l, "výstup 0–10 V i relé má karta DB25 ze sady");
+  if (/^Zdroj 36 V/.test(l.n)) return flag(l, "je v sadě HLTNC (S-350-36)");
+  if (/^Indukční senzor M12/.test(l.n)) return on({n: "Indukční čidlo LJ12A3-4-Z/BX NPN NO, M12 (home Z nahoře)", p: 88, est: 0, ref: "https://www.hadex.cz/p/e897-indukcni-cidlo-snimac-lj12a3-4-z-bx-npn-no"}, "napájení 24 V, výstup na vstup karty DB25");
+  if (/^Mechanické koncové spínače/.test(l.n)) return on({n: "Mikrospínač s kladkou V-156 (home X, Y1, Y2 + rezerva)", q: 4, p: 12, est: 0, ref: "https://www.laskakit.cz/mikrospinac-s-pakou-a-kladkou-v-156-1c25-15a-250vac/"}, "zapojit jako NC (rozpínací) na vstupy karty DB25");
+  if (/^Nouzový STOP/.test(l.n)) return on({}, "hřibové tlačítko se dvěma NC kontakty; jistič a chránič jen pokud je přívod nemá");
+  return flag(l, l.k === "elektro" ? "máme" : "zatím neřešíme");
 }
 function bomAlu(p, c) {
   const ps = p.postSize, sideL = c.postZ - c.postZf - ps, pr3 = len => Math.round(len * .36), pr6 = len => Math.round(len * .539);   // 3030: ~360 Kč/m (Allegro, T-SLOT 30x30 [8], stříbrný); 3060: 539 Kč/m (Allegro, ENPRAG KA-3060, řezání na míru)
@@ -323,11 +375,11 @@ const NAS4_VARIANT = {
   id: "nas4", name: "Custom4", short: "Custom4", color: "#1c7ed6",
   get area() { const p = getParams(this); return [Math.min(p.workW, p.deckW), Math.min(p.workL, p.deckL)]; },
   tags: ["jekly 25×25 jako Custom1", "vřeteno na ocelovém plechu 200×100×5", "plech přichycený ze tří stran", "kalkulace jen na tuto fázi"],
-  desc: "Portál a spodní konstrukce jsou stejné jako u **Custom1**: boční profily vedle spodních, kolejnice **SBR20**, portál ze svařených **jeklů 25×25**, vozík X z **plexiskla** a **hotový modul osy Z**. Rozdíl je v uchycení vřetena: vozík modulu Z je užší než patka vřetena (rozteč děr 95 mm proti 60 mm), proto je mezi nimi **ocelový plech 200 × 100 × 5 mm**. Plech je přišroubovaný na líc vozíku čtyřmi zápustnými šrouby M5 a k jeho zadní straně jsou přivařené dvě **bočnice z pásoviny**, které se přišroubují do bočních závitů M4 vozíku. Plech tak drží ze tří stran a na něm je teprve vřeteno.",
+  desc: "Podle stavu stroje: spodní konstrukce z **FVE profilů 40×40** ve dvou vrstvách: dole **4 příčné profily** (také FVE 40×40) s přesahem asi 50 mm, na nich **dlouhé profily 1 600 mm** (kolejnice 1 800 mm je přesahují asi o 100 mm na každém konci); pod každou kolejnicí Y **jeden profil 40×40**, mezi nimi světlost **810 mm** (rozteč kolejnic 850 mm). Na **čtyřech hliníkových jeklech 20×40 naležato**, dlouhých 1 800 mm (rozteč 230 mm), bude **žlutá deska ze dvou dílů** bez perforace, se **zapuštěnými maticemi M8** pro upínání obrobku, přes celou šířku a délku 1 800 mm. Horní část je ze svařených **ocelových jeklů**: na každé straně boční obdélník; spodní jekl na dvou vozících Y je prodloužený dopředu (k displeji) a přední stojka stojí na jeho konci. Nahoře obě strany spojuje příčný jekl nad zadními stojkami. Kolejnice **SBR20** osy X leží na **ocelových jeklech** mezi zadními stojkami. Rozměry horní části jsou **odhad z fotografií**, před výrobou přeměřit.",
   pros: ["Stejný ověřený portál jako Custom1", "Plech drží vozík ze tří stran – menší namáhání čtyř šroubů M5", "Plech 200 mm dává místo na patku vřetena 95 mm", "Svařuje se jen jednoduchý plech s pásovinou"],
   cons: ["Ocelový plech 5 mm a bočnice přidají hmotnost na osu Z", "Závity M6 pro vřeteno v plechu 5 mm jsou krátké – lépe matice zezadu nebo silnější plech", "Svářením se plech může zkroutit – rovnat před vrtáním"],
   score: {tuhost: 3, presnost: 2, hlinik: 1, narocnost: 2, cas: 2, rozsir: 3},
-  p3: {style: "nas", flat: true, def: {flat: 1, sideSpan: 830, rodGap: 0, postH: 370, zPlate: 1}},
+  p3: {style: "nas", flat: true, def: {flat: 1, rodGap: 0, postH: 370, zPlate: 1, real: 1, frontExt: 90, railOver: 100, crossL: 1070, deckW: 808, deckOff: -2, zOffset: -10, topH: 540, sideSpan: 850}},
   get bom() { return bomNas(getParams(this)); },
   steps: [
     ...NAS2_VARIANT.steps.slice(0, 5),

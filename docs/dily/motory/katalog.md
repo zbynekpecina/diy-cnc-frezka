@@ -2,7 +2,57 @@
 
 Srovnání krokových motorů a serv pro osy X, Y a Z, driverů a napájení včetně kompatibility s FluidNC. Rešerše z 15. 11. 2026.
 
-> **Aktuální stav:** Pohony se budou montovat později: 4× NEMA23 + DM556 (X, Y1, Y2, Z), řemen GT2 a řemenice. Osa Z má zatím ruční kolo. Řízení: FluidNC na klasickém ESP32.
+> **Aktuální stav (27. 11. 2026):** Zvolena sada 4 os HLTNC: 4× NEMA23 57HS82 2,2 Nm / 3 A s hřídelí 8 mm, 4× DM556, zdroj 36 V 350 W a propojovací karta DB25. Osy X a Y pohání řemen HTD 5M 15 mm s ocelovým kordem (viz [převody](../prevody/katalog.md)), osa Z kuličkový šroub modulu. Stroj je určen primárně na měkké i tvrdé dřevo, hliník jen občas. Řízení: FluidNC na klasickém ESP32.
+
+## Zvolená sestava pohonů
+
+**Sada:** [HLTNC 4 Axis Kit, AliExpress](https://www.aliexpress.com/item/4000297136529.html), varianta **DM556 Driver** a **karta DB25 (LPT)**. Cena 3 552 Kč + doprava 324 Kč z Polska (nabídka 26. 11. 2026). USB karta Mach3 z jiné varianty s FluidNC nefunguje (má vlastní procesor), proto DB25.
+
+| Díl | Parametry |
+|---|---|
+| Motor 57HS82 (4×) | NEMA23, 1,8°, 2 fáze, **2,2 Nm**, **3,0 A**, 1,4 Ω, 5 mH, tělo 82 mm, 1,19 kg, 4 vodiče (A+ černý, A− zelený, B+ červený, B− modrý), vývody 500 mm |
+| Hřídel | **Ø8 mm**, délka 25 mm, ploška 20 mm (v nabídce volitelně 6,35 mm – při objednávce uvést 8 mm) |
+| Příruba | 57 × 57 mm, osazení Ø38,1 × 1,6 mm, 4 díry Ø5,1 na čtverci 47,14 mm |
+| Driver DM556 (4×) | 20–50 V DC, špička 1,4–5,6 A, pulzy do 200 kHz, vstupy s optočleny 5–24 V |
+| Zdroj S-350-36 | 36 V, 9,7 A, 350 W, výstup nastavitelný 32–40 V, vstup 115/230 V (přepínač) |
+
+### Proč 2,2 Nm stačí
+
+Řemenice HTD 5M s 20 zuby má roztečný průměr 31,8 mm (poloměr 15,9 mm) a na otáčku ujede 100 mm. Motor 2,2 Nm tedy táhne řemen silou až **~140 N**, osa Y se dvěma motory ~280 N. Řezná síla frézy Ø6 mm v tvrdém dřevě je řádově 20–60 N, rozjezd portálu (~25 kg, 0,5 m/s²) asi 15 N → rezerva 2–4×. Motory se točí pomalu (posuv 3 m/min = 30 ot/min, rychloposuv 5 m/min = 50 ot/min), kde mají téměř plný moment. Osa Z se šroubem stoupání 5 mm potřebuje jen ~0,2 Nm. Motory 3 Nm (tělo 112 mm) by byly těžší a dražší bez přínosu pro dřevo.
+
+### Nastavení DM556
+
+| Přepínač | Nastavení | Poznámka |
+|---|---|---|
+| SW1–SW3 | špička **3,8 A** (≈ 2,7 A efektivně) | motor 3 A, méně se hřeje; při ztrátě kroků 4,3 A |
+| SW4 | poloviční proud v klidu | |
+| SW5–SW8 | **3200 pulzů/ot** | 3200 / 100 mm = **32 kroků/mm** (0,031 mm/krok) |
+
+Pro osu Z (šroub stoupání 5 mm) vychází při 3200 pulzech/ot **640 kroků/mm**. Rychloposuv XY 5 m/min = 2,7 kHz, s rezervou pod možnostmi ESP32 i driveru.
+
+### Osa Z: vytlačí řezná síla vřeteno nahoru?
+
+Kuličkový šroub není samosvorný – osová síla ho roztočí zpět (zpětná účinnost ~0,8). Moment, který se tím přenese na motor: `T = F · stoupání · 0,8 / 2π`. Předpoklady: šroub stoupání 5 mm (pravděpodobně SFU1605), pohyblivá hmota vřeteno 4,25 kg + ocelový plech s bočnicemi ~1,1 kg + vozík ~0,5 kg ≈ **6 kg (59 N)**.
+
+| Stav | Osová síla | Moment na motoru | Motor drží |
+|---|---|---|---|
+| Váha vřetena (tlačí dolů) | 59 N | 0,04 Nm | – |
+| Běžný zánor frézy Ø6 do tvrdého dřeva (tlačí nahoru) | 50–150 N | do 0,1 Nm | – |
+| Agresivní zánor velkou frézou | ~300 N | 0,15 Nm | – |
+| Motor pod proudem, 3,8 A špička (~2 Nm) | | | **~3 100 N** |
+| Motor v klidu na polovičním proudu (~1 Nm) | | | ~1 600 N |
+| Motor bez proudu (detent 0,07 Nm) | | | ~110 N (+ tření) |
+
+Motor pod proudem drží osu Z s rezervou ~20× a pod zatížením se pootočí jen o tisíciny mm (posun krokového motoru roste s poměrem zatížení k přídržnému momentu, ±1 celý krok = 0,025 mm až při plném momentu). **Motor s brzdou kvůli řezným silám není potřeba.**
+
+Na co si dát pozor:
+- **Motory nevypínat v klidu:** ve FluidNC `stepping: idle_ms: 255` (motory stále pod proudem). Jinak drží jen detent a vibrace mohou vřeteno pomalu spustit.
+- **Vůle modulu:** ložiska konců šroubu a matice mají u levných modulů vůli 0,02–0,05 mm. Váha vřetena (59 N) drží vůli trvale na jedné straně; jen když řezná síla nahoru váhu překročí (zánor, fréza se spirálou dolů), osa poskočí o vůli. Před montáží změřit úchylkoměrem, případně dotáhnout matici na konci šroubu. V CAM používat **šikmý nebo šroubovicový zánor** místo kolmého.
+- **Spojka motor – šroub:** pružná spojka se sevřením (clamp), ne se stavěcími šrouby; čep šroubu změřit.
+- **Výpadek napájení:** motor bez proudu drží asi 110 N proti 59 N váhy, vřeteno by mělo zůstat nebo klesat pomalu. Před vypnutím stroje zvednout Z nahoru (makro). Kdyby přesto klesalo, lze motor Z později vyměnit za variantu s brzdou 24 V, např. [StepperOnline 23HS30-5004D-B280](https://www.omc-stepperonline.com/nema-23-stepper-motor-2-0nm-283-22oz-in-with-24v-4-5w-electromagnetic-brake-23hs30-5004d-b280) (2 Nm, brzda 24 V, hřídel 8 mm, ~41 USD).
+- **Boční tuhost modulu** (2 kulaté tyče s pouzdry) je slabší místo než osová síla – řezné síly v X a Y ohýbají tyče a vybírají vůli pouzder. Modul je udáván na svislé zatížení ~10 kg, vřeteno s plechem má ~6 kg.
+
+
 
 Všechny uvedené pohony se řídí signály **STEP/DIR**, fungují tedy s ESP32 a FluidNC přes desku s výstupy pro externí drivery.
 
@@ -54,7 +104,6 @@ Všechny uvedené pohony se řídí signály **STEP/DIR**, fungují tedy s ESP32
 
 ## Doporučení pro náš stroj
 
-- 4× NEMA23 3 Nm + DM556T (X, Y1, Y2, Z); na osu Y případně closed-loop CL57T.
-- Zdroj 48 V 600 W.
-- Rozpočet ~4–6 tis. Kč (open-loop).
+- 4× NEMA23 2,2 Nm (57HS82, hřídel 8 mm) + DM556 (X, Y1, Y2, Z) ze sady HLTNC, zdroj 36 V 350 W ze sady. Pro dřevo s řemenovým převodem stačí; 3 Nm a zdroj 48 V by se vyplatily až při šroubovém převodu nebo vyšších rychlostech.
+- Rozpočet pohonů a elektroniky ~5,5–6 tis. Kč (sada + řemen, řemenice, čidla, držáky).
 - Osa Z: modul s ručním kolem a šroubem Ø16; držák motoru NEMA23 připravit podle bodu 2 výše.

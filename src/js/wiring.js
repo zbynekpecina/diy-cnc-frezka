@@ -40,7 +40,7 @@ const ZAP_LEGEND = [["ac", "230 V AC"], ["vfd", "3-phase (VFD)"], ["pe", "PE"], 
 function zapPower() {
   const R = (i, y = 34, w = 130, h = 44) => [20 + i * 158, y, w, h];
   const B = [
-    {t: "Mains 230 V", r: R(0), c: "#e5484d", l: ["dedicated C16 circuit"]},
+    {t: "Mains 230 V", r: R(0), c: "#e5484d", l: ["dedicated C20 circuit"]},
     {t: "Main switch", r: R(1), c: "#e5484d", l: ["2-pole, on enclosure"]},
     {t: "RCD 30 mA", r: R(2), c: "#e5484d", l: ["type A / F"]},
     {t: "EMI filter 20 A", r: R(3), c: "#e5484d", l: ["case bonded to PE"]},
@@ -48,10 +48,10 @@ function zapPower() {
     {t: "VFD EV210", r: R(5), c: "#ff7a45", l: ["1-ph 230 V → 3-ph"]},
     {t: "Spindle 2.2 kW", r: R(6), c: "#ff7a45", l: ["shielded 4×1.5 mm²"]},
     {t: "PSU 36 V / 10 A", r: R(3, 128), c: "#f5a524", l: ["4× DM556 driver"]},
-    {t: "PSU 24 V / 2 A", r: R(4, 128), c: "#e8c547", l: ["sensors, coils"]},
-    {t: "PSU 5 V / 3 A", r: R(5, 128), c: "#e8c547", l: ["FluidNC, display"]},
+    {t: "PSU 24 V / 2 A", r: R(4, 128), c: "#e8c547", l: ["controller, sensors"]},
+    {t: "PSU 5 V / 3 A", r: R(5, 128), c: "#e8c547", l: ["display (USB-C)"]},
     {t: "Vacuum outlet", r: R(6, 128), c: "#e5484d", l: ["contactor ← relay"]},
-    {t: "PE bus – frame, spindle body, VFD, enclosure, cable shield (VFD side only)", r: [20, 206, 1078, 30], c: "#3fae5a"},
+    {t: "PE bus – frame, spindle body, VFD, enclosure, spindle cable shield (both ends)", r: [20, 206, 1078, 30], c: "#3fae5a"},
   ];
   const Wr = [];
   for (let i = 0; i < 6; i++) Wr.push({k: i === 5 ? "vfd" : "ac", p: [[150 + i * 158, 56], [178 + i * 158, 56]], t: ""});
@@ -61,11 +61,11 @@ function zapPower() {
   return svgBlocks(1118, 270, B, Wr, ZAP_LEGEND);
 }
 
-/* 2 · řízení: FluidNC řídí pohyb a vřeteno (0–10 V + start) a spíná vysavač; displej ESP32-P4 je ovladač (WiFi) a po RS485 čte měnič */
+/* 2 · řízení: deska 6x CNC Controller (FluidNC) řídí pohyb a vřeteno (modul 0–10 V + relé) a spíná vysavač; displej ESP32-P4 je ovladač (UART) a po RS485 jen čte měnič */
 function zapControl() {
   const B = [
     {t: "Relay → vacuum", r: [20, 30, 200, 44], c: "#e5484d", l: ["on with spindle (M8)"]},
-    {t: "FluidNC – ESP32", r: [290, 30, 230, 196], c: "#2f6fd6", l: ["STEP / DIR / EN × 4", "inputs: limits, home, probe", "E-stop input", "spindle PWM + enable", "VFD fault input", "vacuum relay output", "", "motion + spindle control"]},
+    {t: "6x CNC Controller", r: [290, 30, 230, 196], c: "#2f6fd6", l: ["FluidNC on ESP32", "STEP / DIR / EN × 4 (5 V)", "inputs: limits, home, probe", "E-stop input", "0–10 V + relay modules", "VFD fault input", "pendant socket (UART)", "SD card: job files"]},
     {t: "DM556 → NEMA23 · X", r: [600, 30, 230, 40], c: "#8f9bab"},
     {t: "DM556 → NEMA23 · Y1", r: [600, 80, 230, 40], c: "#8f9bab"},
     {t: "DM556 → NEMA23 · Y2", r: [600, 130, 230, 40], c: "#8f9bab"},
@@ -73,10 +73,10 @@ function zapControl() {
     {t: "PSU 36 V", r: [900, 30, 200, 44], c: "#f5a524", l: ["stepper drivers"]},
     {t: "PSU 24 V", r: [900, 90, 200, 44], c: "#e8c547", l: ["sensors"]},
     {t: "Sensors", r: [20, 270, 200, 58], c: "#3fae5a", l: ["NC limits X, Y1, Y2", "inductive Z, probe"]},
-    {t: "PWM → 0–10 V + relay", r: [290, 270, 230, 58], c: "#4f8ef7", l: ["speed to AI, run to X1"]},
+    {t: "0–10 V + relay modules", r: [290, 270, 230, 58], c: "#4f8ef7", l: ["speed to AI, run to X1"]},
     {t: "VFD EV210", r: [600, 270, 230, 58], c: "#ff7a45", l: ["AI · X1 · TA/TC · 485+/−"]},
-    {t: "Display 7\" ESP32-P4", r: [900, 270, 200, 58], c: "#4f8ef7", l: ["custom firmware, WiFi", "RS485 Modbus master"]},
-    {t: "Home Assistant", r: [900, 370, 200, 40], c: "#41bdf5", l: ["optional, WiFi"]},
+    {t: "Display 7\" ESP32-P4", r: [900, 270, 200, 58], c: "#4f8ef7", l: ["operator panel (UART)", "RS485: reads VFD only"]},
+    {t: "Web app + camera", r: [900, 370, 200, 40], c: "#41bdf5", l: ["upload jobs, status (WiFi)"]},
   ];
   const Wr = [
     {k: "ac", p: [[290, 52], [220, 52]], t: "relay"},
@@ -88,7 +88,7 @@ function zapControl() {
     {k: "sig", p: [[405, 226], [405, 270]], t: "PWM · EN"},
     {k: "sig", p: [[520, 299], [600, 299]], t: "0–10 V · X1"},
     {k: "sig", p: [[700, 270], [700, 246], [548, 246], [548, 210], [520, 210]], at: 1, t: "fault TA/TC"},
-    {k: "sig", p: [[1000, 270], [1000, 234], [470, 234], [470, 226]], at: 1, t: "WiFi (WebSocket)"},
+    {k: "sig", p: [[1000, 270], [1000, 234], [470, 234], [470, 226]], at: 1, t: "UART pendant link"},
     {k: "rs", p: [[830, 299], [900, 299]], t: "RS485"},
     {k: "sig", p: [[1000, 328], [1000, 370]], t: "WiFi"},
   ];
@@ -98,14 +98,14 @@ function zapControl() {
 /* 3 · svorky: FluidNC → převodník/relé → EV210 ↔ RS485 ↔ displej ESP32-P4 */
 function zapTerminals() {
   const B = [
-    {t: "FluidNC (ESP32)", r: [20, 30, 210, 290], c: "#2f6fd6", l: ["spindle type: 10V", "PWM + enable", "", "", "", "", "", "fault via optocoupler", "(3.3 V input, pull-up)"],
+    {t: "6x CNC Controller", r: [20, 30, 210, 290], c: "#2f6fd6", l: ["FluidNC spindle: 10V", "0–10 V module + relay", "", "", "", "", "", "fault via optocoupler", "(3.3 V input, pull-up)"],
       pins: [[230, 100, "GPIO PWM", "l"], [230, 200, "GPIO EN", "l"], [230, 250, "GPIO FAULT", "l"], [230, 290, "GND", "l"]]},
-    {t: "Converter", r: [290, 40, 150, 84], c: "#4f8ef7", l: ["PWM → 0–10 V", "supply 12–24 V"], pins: [[290, 100, "PWM", "r"], [440, 92, "0–10 V", "l"], [440, 110, "GND", "l"]]},
+    {t: "0–10 V module", r: [290, 40, 150, 84], c: "#4f8ef7", l: ["isolated, on the", "controller socket"], pins: [[290, 100, "PWM", "r"], [440, 92, "0–10 V", "l"], [440, 110, "GND", "l"]]},
     {t: "Run relay", r: [290, 150, 150, 74], c: "#4f8ef7", l: ["5 V coil / opto"], pins: [[290, 200, "IN", "r"], [440, 196, "NO", "l"], [440, 212, "COM", "l"]]},
-    {t: "EV210 settings", r: [728, 172, 136, 148], c: "#ff7a45", l: ["P0-02 = 1 terminals", "P0-03 = 2 AI", "J5 = AVI (0–10 V)", "Pd-00 = 6 19200", "Pd-01 = 1 8E1", "Pd-02 = 1 address", "Pd-05 = 1 Modbus", "read-only via RS485"]},
+    {t: "EV210 settings", r: [728, 172, 136, 148], c: "#ff7a45", l: ["P0-02 = 1 terminals", "P0-03 = 2 AI", "J5 = AVI (0–10 V)", "Pd-00 = 5 9600", "Pd-01 = 3 8N1", "Pd-02 = 1 address", "Pd-05 = 1 Modbus", "read-only via RS485"]},
     {t: "VFD EV210", r: [490, 30, 220, 290], c: "#ff7a45", l: [],
       pins: [[490, 92, "AI", "r"], [490, 110, "GND", "r"], [490, 196, "X1", "r"], [490, 212, "COM", "r"], [490, 250, "TA", "r"], [490, 278, "TC", "r"], [710, 110, "485+", "l"], [710, 140, "485−", "l"]]},
-    {t: "Display 7\" ESP32-P4", r: [880, 30, 218, 290], c: "#4f8ef7", l: ["built-in RS485 port", "Modbus RTU master", "", "", "", "", "", "reads 1001H–1007H,", "3000H, 8000H:", "speed, current, power,", "status, fault code", "", "WiFi → FluidNC"],
+    {t: "Display 7\" ESP32-P4", r: [880, 30, 218, 290], c: "#4f8ef7", l: ["built-in RS485 port", "Modbus RTU master", "", "", "", "", "", "reads 1001H–1007H,", "3000H, 8000H:", "speed, current, power,", "status, fault code", "", "UART → controller"],
       pins: [[880, 110, "A", "r"], [880, 140, "B", "r"]]},
   ];
   const Wr = [
@@ -123,19 +123,79 @@ function zapTerminals() {
   return svgBlocks(1118, 352, B, Wr, [["sig", "signal"], ["rs", "RS485 (twisted pair, shield to GND at VFD)"]]);
 }
 
+
+/* 4 · zkušební zapojení vřetena a měniče na stole (bez řídicí desky, ovládání z panelu měniče) */
+function zapBench() {
+  const L9 = a => [...Array(9).fill(""), ...a];
+  const B = [
+    {t: "Mains 230 V", r: [20, 40, 170, 160], c: "#e5484d", l: ["plug L / N / PE"], pins: [[190, 80, "L", "l"], [190, 110, "N", "l"], [190, 180, "PE", "l"]]},
+    {t: "Breaker + RCD", r: [250, 40, 170, 120], c: "#e5484d", l: ["", "", "", "", "", "C16 bench, C20 machine", "RCD type A / F"], pins: [[250, 80, "L", "r"], [250, 110, "N", "r"], [420, 80, "L", "l"], [420, 110, "N", "l"]]},
+    {t: "VFD EV210-0022G-S2", r: [490, 40, 240, 230], c: "#ff7a45", l: L9(["R: not connected (1-phase)", "P+ / PB: not used", "RJ45: external keypad only", "control terminals: empty", "never connect mains to U/V/W"]),
+      pins: [[490, 64, "R", "r"], [490, 80, "S/L1", "r"], [490, 110, "T/L2", "r"], [490, 160, "PE", "r"], [730, 80, "U", "l"], [730, 110, "V", "l"], [730, 140, "W", "l"], [730, 170, "PE", "l"]]},
+    {t: "Spindle 2.2 kW", r: [880, 40, 218, 230], c: "#ff7a45", l: L9(["cable 4×1.5 mm² shielded", "air-cooled, ER20", "check rotation arrow", "wrong way: swap 2 of U/V/W", "collet always tightened"]),
+      pins: [[880, 80, "U (1)", "r"], [880, 110, "V (2)", "r"], [880, 140, "W (3)", "r"], [880, 170, "PE", "r"]]},
+  ];
+  const Wr = [
+    {k: "ac", p: [[190, 80], [250, 80]]}, {k: "ac", p: [[190, 110], [250, 110]]},
+    {k: "ac", p: [[420, 80], [490, 80]], t: "L"}, {k: "ac", p: [[420, 110], [490, 110]], t: "N"},
+    {k: "pe", p: [[190, 180], [460, 180], [460, 160], [490, 160]], at: 0, t: "PE"},
+    {k: "vfd", p: [[730, 80], [880, 80]], t: "U"}, {k: "vfd", p: [[730, 110], [880, 110]], t: "V"}, {k: "vfd", p: [[730, 140], [880, 140]], t: "W"},
+    {k: "pe", p: [[730, 170], [880, 170]], t: "PE + shield"},
+  ];
+  return svgBlocks(1118, 310, B, Wr, [["ac", "230 V AC"], ["vfd", "3-phase out"], ["pe", "PE / shield"]]);
+}
+const ZAP_BENCH = [
+  ["1. Bezpečnost", "jistič a chránič na přívodu, vše uzemněné; po vypnutí počkat 10 min (nabité kondenzátory), teprve pak otevírat kryt", "síť nikdy na U/V/W – měnič se zničí"],
+  ["2. Vstup", "L → S/L1, N → T/L2, PE → ⏚; svorka R zůstává prázdná", "jednofázové modely 0,4–2,2 kW podle schématu svorek v manuálu"],
+  ["3. Výstup", "U/V/W → svorky U1/V1/W1 vřetena, PE na zemnicí šroub ve svorkovnici; stíněný kabel 4×1,5 mm², stínění na PE na obou koncích", "stínění vyhrnout přes kužel kovové průchodky"],
+  ["4. První zapnutí", "nejdřív bez vřetena: displej naběhne bez chyby; použitý měnič vrátit na výchozí PP-01 = 1", "PP-01 = 1 ponechá parametry motoru"],
+  ["5. Parametry", "vypnout, 10 min počkat, připojit vřeteno, zapnout a nastavit parametry podle tabulky níže", "nejdřív P0-10, ostatní frekvence jsou jím omezené"],
+  ["6. Směr otáčení", "potenciometr na minimum, RUN; směr musí odpovídat šipce na vřetenu", "obráceně: vypnout, počkat a prohodit dva vodiče U/V/W"],
+  ["7. Záběh ložisek", "100–150 Hz 10 min, 200 Hz 15 min, 300 Hz 10 min, pak až do jmenovité frekvence 5 min", "kryt jen teplý, ne horký; proud naprázdno výrazně pod jmenovitým"],
+  ["Upnutí", "vřeteno v držáku Ø80 nebo ve svěráku, kleština vždy s nástrojem nebo kolíkem a dotaženou maticí", "bez nástroje se kleština deformuje"],
+];
+const ZAP_VFD = [
+  ["P0-10", "jmenovitá frekvence vřetena (400)", "maximální frekvence, výchozí 50 Hz"],
+  ["P0-12", "= P0-10", "horní mez frekvence"],
+  ["P0-14", "100", "dolní mez; vzduchem chlazené vřeteno pod 6 000 ot/min nechladí"],
+  ["P0-01", "2", "V/F řízení (výchozí)"],
+  ["P0-02", "0 (zkouška) · 1 (stroj)", "start a stop z panelu · ze svorek X1–COM"],
+  ["P0-03", "4 (zkouška) · 2 (stroj)", "otáčky z potenciometru na panelu · z AI 0–10 V"],
+  ["P0-17 / P0-18", "10 / 10 s", "rozběh a doběh, šetří ložiska"],
+  ["P1-01", "2.2", "výkon motoru, kW"],
+  ["P1-02", "220", "napětí motoru, V"],
+  ["P1-03", "6.0", "jmenovitý proud vřetena, A (výstup měniče max. 9,6 A)"],
+  ["P1-04", "400", "jmenovitá frekvence motoru, Hz"],
+  ["P1-05", "24000", "jmenovité otáčky"],
+  ["P3-00", "0", "lineární V/F křivka"],
+  ["P6-10", "0", "zastavení řízeným doběhem"],
+  ["P8-13", "1", "zákaz zpětného chodu (matice kleštiny se nepovolí)"],
+  ["P9-00", "1", "ochrana motoru proti přetížení"],
+];
+const ZAP_BOARD = [
+  ["RJ45", "jen pro externí ovládací panel měniče (vyvedení na dvířka, výřez 53 × 79 mm)", "není to ethernet ani RS485 – nezapojovat do sítě"],
+  ["J1", "OFF (výchozí)", "uzemnění řídicí desky"],
+  ["J4", "P-I (výchozí) · P-E", "potenciometr na panelu · na externím panelu"],
+  ["J5", "AVI pro 0–10 V · ACI pro 0–20 mA", "vstup AI, při řízení ze stroje AVI"],
+  ["485+ / 485−", "šroubové svorky na ovládací liště", "Modbus RTU pro displej nebo řízení"],
+];
+
 const ZAP_TABLE = [
   ["Drivery DM556", "PUL+, DIR+, ENA+ na 5 V; PUL−, DIR−, ENA− na výstupy desky", "pulz 4–5 µs, dir_delay 5 µs"],
   ["Osa Y1 + Y2", "každý driver vlastní STEP/DIR, ve FluidNC jako ganged axis", "každá strana má vlastní spínač – automatické srovnání portálu"],
   ["Čidla", "mechanické spínače NC (C + NC), indukční M12 NPN přes optočlen", "přerušený vodič se projeví jako sepnutý spínač"],
-  ["Otáčky vřetena", "FluidNC spindle 10V: PWM → převodník 0–10 V (napájení 24 V) → AI + GND, enable → relé na X1–COM", "P0-02 = 1, P0-03 = 2, J5 = AVI; ve FluidNC max. 24 000 ot/min"],
+  ["Otáčky vřetena", "FluidNC spindle 10V: modul 0–10 V desky → AI + GND, enable → modul relé na X1–COM", "P0-02 = 1, P0-03 = 2, J5 = AVI; ve FluidNC max. 24 000 ot/min"],
   ["Porucha měniče", "relé TA–TC (výchozí funkce porucha) → optočlen → vstup FluidNC", "funkci relé ověřit v parametrech výstupů EV210"],
-  ["RS485", "A ↔ 485+, B ↔ 485−, kroucený pár, stínění na GND jen u měniče", "19 200 Bd, 8E1, adresa 1; při nekomunikaci prohodit A a B"],
+  ["RS485", "displej A ↔ 485+, B ↔ 485−, kroucený pár, stínění na GND jen u měniče; displej měnič jen čte", "9 600 Bd, 8N1, adresa 1 (ověřeno); při nekomunikaci prohodit A a B"],
   ["Vysavač", "výstup chlazení FluidNC (M8) → relé → cívka stykače zásuvky", "vysavač spínat jen stykačem (rozběhový proud)"],
-  ["Řídicí deska", "klasické ESP32 (WROOM-32); FluidNC na ESP32-P4 neběží", "ovládání i z mobilu přes WebUI FluidNC"],
-  ["Displej ESP32-P4", "vlastní firmware (LVGL): WiFi → FluidNC WebSocket, RS485 → měnič", "FluidTouch podporuje jen CrowPanel ESP32-S3"],
+  ["Řídicí deska", "6x CNC Controller (ESP32-WROOM-32E, FluidNC), výstupy 5 V pro drivery, moduly 0–10 V, relé a pendant; napájení 24 V", "programy na kartě SD; web app je nahrává přes WiFi a čte stav"],
+  ["Displej ESP32-P4", "vlastní firmware (LVGL): UART → řídicí deska (pendant, textový protokol Grbl), RS485 → měnič (jen čtení); napájení 5 V USB-C", "ruční ovládání, srovnání desky, výběr programu; FluidTouch P4 nepodporuje"],
   ["Nouzové zastavení", "dva kontakty NC: cívka hlavního stykače a vstup E-stop desky", "samotné softwarové zastavení nestačí"],
-  ["Uzemnění", "PE na rám, kostru vřetena, měnič a skříňku; stínění kabelu vřetena jen u měniče", "jeden společný bod"],
+  ["Uzemnění", "PE na rám, kostru vřetena, měnič a skříňku; stínění motorového kabelu na PE na obou koncích (doporučení manuálu EV210)", "jeden společný bod; stínění signálových kabelů jen na jednom konci"],
+  ["Přívod", "samostatný okruh C20, 2,5 mm²; měnič 2,2 kW odebírá z jedné fáze až 23 A", "chránič typ A nebo F (odolný proti vyšším harmonickým)"],
+  ["Stykač před měničem", "jen pro nouzové vypnutí; běžný start a stop vřetena přes X1–COM", "manuál nedoporučuje měnič stykačem běžně zapínat a vypínat"],
 ];
+const zapTbl = (h, rows) => `<div class="tablewrap"><table class="table"><thead><tr>${h.map(x => `<th>${esc(x)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td class="muted">${esc(r[2])}</td></tr>`).join("")}</tbody></table></div>`;
 function renderZapojeni() {
   const el = $("#v-zapojeni");
   el.innerHTML = `<div class="pagehead"><h2>Zapojení</h2><span class="muted">Blokové schéma elektroniky. Najetím myší se blok zvýrazní.</span></div>
@@ -144,5 +204,11 @@ function renderZapojeni() {
   <section class="panel zcard"><h3>Terminals · VFD, spindle, RS485</h3>${zapTerminals()}
   <p class="znote">Displej je jediný Modbus master na sběrnici RS485 a měnič jen čte. Pohyb, start vřetena a vysavač řídí FluidNC přes svorky, takže výpadek displeje chod stroje neovlivní.</p></section>
   <section class="panel zcard"><h3>Poznámky k zapojení</h3><div class="tablewrap"><table class="table"><thead><tr><th>Část</th><th>Zapojení</th><th>Poznámka</th></tr></thead><tbody>${ZAP_TABLE.map(r => `<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td class="muted">${esc(r[2])}</td></tr>`).join("")}</tbody></table></div>
-  <p class="znote">Silovou část 230 V zapojuje elektrikář s oprávněním.</p></section>`;
+  <p class="znote">Silovou část 230 V zapojuje elektrikář s oprávněním.</p></section>
+  <section class="panel zcard"><h3>Bench test · VFD EV210 + spindle</h3>${zapBench()}
+  <p class="znote">Zkušební zapojení na stole: řídicí deska není připojená, vřeteno se spouští tlačítkem RUN a otáčky se nastavují potenciometrem na panelu měniče.</p>
+  <h4>Postup oživení</h4>${zapTbl(["Krok", "Co udělat", "Poznámka"], ZAP_BENCH)}
+  <h4>Parametry měniče</h4>${zapTbl(["Parametr", "Hodnota", "Význam"], ZAP_VFD)}
+  <p class="znote">Hodnoty motoru odpovídají štítku HTZ80*73-2.2: 220 V, 400 Hz, 24 000 ot/min, 2,2 kW, 6 A, 2 póly. U jiného kusu se berou z jeho štítku, podklady prodejců se u tohoto typu liší. Automatické měření motoru se pro V/F řízení vřetena nespouští.</p>
+  <h4>Konektory a propojky měniče</h4>${zapTbl(["Prvek", "Nastavení", "Poznámka"], ZAP_BOARD)}</section>`;
 }

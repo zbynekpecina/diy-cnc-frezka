@@ -2,7 +2,7 @@
 
 Srovnání převodů pro osy X, Y a Z, kritické otáčky kuličkových šroubů, uložení a ceny. Rešerše z 15. 11. 2026.
 
-> **Aktuální stav:** Osa Z je hotový modul 200 mm s kuličkovým šroubem Ø16 a ručním kolem (motor NEMA23 později). Pro osy X a Y je plánován řemen GT2 s řemenicemi; pohony se budou montovat až později.
+> **Aktuální stav (27. 11. 2026):** Osa Z je hotový modul 200 mm s kuličkovým šroubem Ø16 (místo ručního kola motor NEMA23). Osy X a Y pohání **řemen HTD 5M 15 mm z polyuretanu s ocelovým kordem**, pohon omega (řemen staticky napnutý podél osy, motor s řemenicí 20 zubů a dvěma kladkami jede s osou). Osa Y má dva motory. GT2 byl zamítnut kvůli pružnosti na dlouhé ose.
 
 ## Přehled převodů
 
@@ -14,7 +14,23 @@ Srovnání převodů pro osy X, Y a Z, kritické otáčky kuličkových šroubů
 | **Řemen HTD 5M/15 mm nebo AT5 s ocelovým kordem** (pohon „omega“ jako na fotce favorita) | na dřevo dostačující | vysoká | dlouhé osy na dřevo |
 | **Hřeben a pastorek** (modul 1–1,5, šikmé zuby) s redukcí 1:3–1:5 | dobrá | vysoká | osy delší než 1,5 m |
 
-> **Pozor:** Rešerše hodnotí řemen GT2 jako nevhodný pro frézku (pruží). Plán pro osy X a Y s GT2 je s tímto závěrem v rozporu; před nákupem pohonů porovnat s řemenem HTD 5M / AT5 s ocelovým kordem.
+> **Rozhodnuto:** Místo GT2 řemen HTD 5M 15 mm s ocelovým kordem (viz níže).
+
+## Zvolený převod os X a Y
+
+| Položka | Volba | Poznámka |
+|---|---|---|
+| Řemen | **HTD 5M, šířka 15 mm, PU s ocelovým kordem, metráž (otevřený)** | např. [CNCshop.cz, 300 Kč/m](https://www.cncshop.cz/ozubeny-remen-htd-5m-15-metraz/pro917.html), [Mateza – Optibelt Alpha Linear 15 5M PU ocel](https://www.mateza.cz/e-shop/ozubeny-remen-metraz-15-5m-pu-ocel-alpha-linear-l-2700-mm); kord u prodejce ověřit (často se neuvádí, PU metráž ho obvykle má ocelový) |
+| Délka | 2× (kolejnice Y + 300 mm) + (kolejnice X + 300 mm) ≈ **6 m** | přídavek na upínky a smyčku přes řemenici |
+| Řemenice | HTD 5M, **20 zubů**, pro šířku 15 mm (v nabídkách „width 16“), díra **8 mm** | roztečný průměr 31,8 mm, 100 mm na otáčku; [CNCshop – bez díry, 82 Kč](https://www.cncshop.cz/ozubene-remenice-htd-5m-15/pro881.html) |
+| Kladky | 2 na každý motor, ložiska 6305 2RS (Ø62) na čepu M8 s pouzdrem | po hladké zadní straně řemene; zpětný ohyb potřebuje aspoň Ø50 mm a řemenice 20 zubů ([NK-Technics](https://nk-technics.com/htd-rpp-std-pitch/pu-timing-belt-htd5m), [Ammeraal](https://www.ammeraalbeltech.com/contentassets/5b5a480776a64bdd8c64e921beea44db/datasheet/datasheet-tbut002100-en.pdf/download)) – ověřit u prodejce zvoleného řemene |
+| Upínky | konce řemene sevřené zuby proti zubům | na koncích os, napínání posunem držáku motoru |
+
+**Proč řemen a ne šroub:** kuličkový šroub SFU1605 na 1800 mm dovolí jen ~2,4 m/min (80 % kritických otáček, uložení pevné–podepřené), SFU2010 ~6,3 m/min a byl by potřeba dvakrát. Řemen rychlost nijak neomezuje.
+
+**Proč ocelový kord:** odhad pružení při 100 N uprostřed dráhy Y (dva řemeny): GT2 10 mm se sklolaminátovým kordem ~0,15 mm, HTD 5M 15 mm s ocelovým kordem ~0,05 mm (tuhost EA odhadem, neověřeno katalogem). Řemen s ocelovým kordem se nesmí ohýbat přes malé řemenice – HTD 5M od 20 zubů.
+
+**Etapa s hliníkem:** pokud se bude hliník frézovat častěji, osa X (1000 mm) může dostat kuličkový šroub SFU1610 (~1 550 ot/min × 0,8, reálně 8–9 m/min omezeno motorem).
 
 ## Kritické otáčky šroubu
 
@@ -54,9 +70,9 @@ Závěr pro dlouhé osy: šroub délky ~2 m je nevhodný (pomalý, drahý, kmit�
 ## Zbývá dohledat
 
 - [ ] Hřebeny a pastorky (modul 1 / 1,25 / 1,5, šikmé zuby) + planetová převodovka nebo řemenová redukce pro NEMA23: ceny CZ/EU a AliExpress.
-- [ ] Řemen HTD 5M / AT5 15–25 mm s ocelovým kordem v metráži + řemenice a napínáky pro pohon „omega“.
+- [x] Řemen HTD 5M 15 mm s ocelovým kordem v metráži + řemenice a kladky pro pohon omega (viz výše).
 ## Doporučení pro náš stroj
 
 - Osa Z: kuličkový šroub Ø16 v hotovém modulu 200 mm, zatím ruční kolo. Při motorizaci použít spojku podle průměru hřídele NEMA23 a čepu šroubu.
-- Osy X a Y: plánován řemen GT2. Před nákupem ověřit, zda pružnost GT2 na délce 1800 mm vyhoví; alternativou je HTD 5M / AT5 s ocelovým kordem.
+- Osy X a Y: řemen HTD 5M 15 mm PU s ocelovým kordem, pohon omega, řemenice 20 zubů. Osa Y dva motory s auto-squaringem.
 - Kuličkový šroub na osu Y (1800 mm) nepoužívat: kritické otáčky omezí rychlost pod 3,5 m/min.
